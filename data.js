@@ -214,5 +214,27 @@ const ROUTINES=[
     I('gemelo_sent',3,10,15,'1–2',['soleo_barra']),I('gemelo_pie',2,8,12,'1–2',['gemelo_prensa']),I('crunch_maq',3,10,15,'1–2',['elev_piernas','reverse_crunch'])]},
  ]},
 ];
+// Variante de recuperación (lesión de pies): pierna sin cargar los pies, torso igual
+(function(){const base=ROUTINES.find(r=>r.id==='mi5');const cp=o=>JSON.parse(JSON.stringify(o));
+ const N=(it,note)=>Object.assign(it,{note});
+ const push=cp(base.days[1]);push.items.forEach(it=>{if(it.ex==='rueda'){it.ex='crunch_maq';it.repMin=10;it.repMax=15;it.alts=['elev_piernas','reverse_crunch'];it.note='Sustituye a la rueda: de rodillas se apoya el empeine.'}});
+ const upper=cp(base.days[4]);upper.items.forEach(it=>{if(it.ex==='press_militar'){it.ex='press_hombro_maq';it.alts=['press_militar_manc','arnold'];it.note='Sentado en vez de press militar de pie, para no cargar los pies.'}});
+ ROUTINES.push({id:'mi5rec',name:'Mi rutina 5 días · recuperación pies',desc:'Pierna sentado o tumbado, sin cargar los pies · torso igual que tu rutina',days:[
+  {id:'d1',name:'Legs (recuperación)',items:[
+    N(I('ext_cuad',3,10,15,'3→1',['ext_cuad_uni']),'Rodillo a media espinilla, nunca en el tobillo ni el empeine. Pausa 1 s arriba.'),
+    N(I('curl_fem_tumb',3,10,15,'3→1',['curl_fem_sent']),'Rodillo en la pantorrilla. Pie izquierdo en punta para no tensar el Aquiles.'),
+    N(I('ext_cuad_uni',2,12,15,'3→1',['ext_cuad'],null,'/pierna'),'Sustituye a la sentadilla.'),
+    I('aductor',3,12,20,'2→1',['aductor_polea']),
+    I('abductor',2,15,20,'2→1',['abductor_polea']),
+    I('crunch_maq',3,10,15,'2',['elev_piernas','reverse_crunch'])]},
+  push,cp(base.days[2]),
+  {id:'d4',name:'Lower (recuperación)',items:[
+    N(I('curl_fem_sent',3,10,15,'3→1',['curl_fem_tumb']),'Pie izquierdo en punta. Si notas tensión detrás del tobillo, hazlo solo con la derecha.'),
+    N(I('ext_cuad',3,10,15,'3→1',['ext_cuad_uni']),'Rodillo a media espinilla.'),
+    N(I('abductor',3,15,20,'2→1',['abductor_polea']),'Glúteo medio, en lugar del hip thrust.'),
+    I('aductor',2,12,20,'2→1',['aductor_polea']),
+    N(I('elev_piernas',3,10,15,'2',['crunch_maq','reverse_crunch']),'Pies colgando, sin carga.')]},
+  upper]});
+})();
 return {MUSCLES,TARGETS,EQUIP,TYPES,CUES,EX,ROUTINES};
 })();

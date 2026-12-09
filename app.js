@@ -1,7 +1,7 @@
 /* Gym App · todo se guarda en este dispositivo (localStorage) */
 (function(){
 'use strict';
-const D=window.GYM_DATA, KEY='gymapp.v1', VERSION='1.1';
+const D=window.GYM_DATA, KEY='gymapp.v1', VERSION='1.2';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -22,7 +22,7 @@ function defaultState(){
    fixed:{},deload:{active:false,lastAt:0,startCycle:0,snooze:-1},lastBackup:0,timer:null,created:Date.now()};
 }
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v){const d=defaultState();s.settings=Object.assign(d.settings,s.settings||{});s.settings.inc=Object.assign(d.settings.inc,s.settings.inc||{});
-  for(const k in d)if(!(k in s))s[k]=d[k];return s}}catch(e){}return defaultState()}
+  for(const k in d)if(!(k in s))s[k]=d[k];D.ROUTINES.forEach(r=>{if(!s.routines.some(x=>x.id===r.id))s.routines.push(clone(r))});return s}}catch(e){}return defaultState()}
 let S=load();
 let saveT=null;
 function save(now){clearTimeout(saveT);const f=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ No se pudo guardar (almacenamiento lleno)')}};if(now)f();else saveT=setTimeout(f,250)}
@@ -51,6 +51,8 @@ function suggestion(exId,t){
   const lp=lastPerf(exId),inc=incFor(exId);
   if(!lp)return {kg:'',kind:'new',text:`Primera vez: elige un peso con el que llegues a ${t.repMin}–${t.repMax} reps dejando RIR ${t.rir}`};
   const w=lp.sets;const kg=Math.max(...w.map(s=>num(s.kg)||0));
+  const gap=Math.floor((Date.now()-lp.date)/DAY);
+  if(gap>=14&&kg>0){const st=inc||1;const k0=Math.max(st,Math.round(kg*0.6/st)*st);return {kg:fmt(k0),kind:'hold',text:`Llevas ${Math.round(gap/7)} semanas sin hacerlo: vuelve con ~60 % (${fmt(k0)} kg en vez de ${fmt(kg)}) y sube en las próximas sesiones`}}
   const allTop=w.length>=t.sets&&w.every(s=>num(s.reps)>=t.repMax);
   if(allTop&&inc>0)return {kg:fmt(kg+inc),kind:'up',text:`▲ La última vez llegaste a ${t.repMax} en todas: sube a ${fmt(kg+inc)} kg`};
   if(allTop)return {kg:kg?fmt(kg):'',kind:'up',text:'▲ Tope del rango alcanzado: añade lastre o usa una variante más difícil'};
@@ -123,7 +125,7 @@ const sessSets=s=>s.items.reduce((a,it)=>a+working(it.sets).length,0);
 function makeItem(pi,exId,deload){
   const t={sets:deload?Math.max(1,Math.ceil(pi.sets/2)):pi.sets,repMin:pi.repMin,repMax:pi.repMax,rir:pi.rir,suf:pi.suf||''};
   const sug=suggestion(exId,t);
-  return {uid:uid(),exId,planEx:pi.ex,alts:(pi.alts||[]).slice(),group:pi.group,target:t,sug,skipped:false,
+  return {uid:uid(),exId,planEx:pi.ex,alts:(pi.alts||[]).slice(),group:pi.group,target:t,sug,skipped:false,note:pi.note||'',
     sets:[...Array(t.sets)].map(()=>({kg:sug.kg,reps:'',rir:'',warm:false,done:false}))}}
 function startSession(dayId){const r=activeR();const d=r.days.find(x=>x.id===dayId);
   S.current={id:uid(),routineId:r.id,routineName:r.name,dayId:d.id,dayName:d.name,dayIdx:r.days.indexOf(d),start:Date.now(),deload:S.deload.active,
@@ -168,6 +170,7 @@ function exCard(it,i){
    <div class="row sp" style="align-items:flex-start"><div class="grow" data-a="info" data-id="${it.exId}"><div class="nm">${esc(e.name)}</div>
     <div class="row wrap" style="gap:6px;margin-top:6px"><span class="chip">${D.MUSCLES[e.primary]||''}</span><span class="tg">${it.target.sets} × ${repTxt(it.target)} · RIR ${esc(it.target.rir)}</span></div></div>
     <div class="row" style="gap:6px"><button class="icb" data-a="alt" data-i="${i}" title="Alternativa">⇄</button><button class="icb" data-a="exMenu" data-i="${i}">⋯</button></div></div>
+   ${it.note?`<div class="xs" style="margin-top:8px;color:var(--warn)">⚠️ ${esc(it.note)}</div>`:''}
    ${it.exId!==it.planEx?`<div class="xs ac" style="margin-top:6px">Alternativa de: ${esc(ex(it.planEx).name)}</div>`:''}
    <div class="last">${lp?`Última vez (${dstr(lp.date)}): ${lp.sets.map(s=>`${fmt(num(s.kg))||'–'}×${s.reps}`).join(' · ')}`:'Sin registros todavía'}</div>
    ${note?`<div class="note" data-a="info" data-id="${it.exId}">📝 ${esc(note)}</div>`:''}
@@ -221,7 +224,7 @@ function PlanView(){
     runs(d.items).forEach(run=>{
       const rows=run.idx.map(ii=>{const it=d.items[ii],e=ex(it.ex);const lp=lastPerf(it.ex);
         return `<div class="li" data-a="infoPlan" data-rid="${r.id}" data-did="${d.id}" data-ii="${ii}">${Anim.svg(e.pattern).replace('class="anim"','class="anim mini"')}
-          <div class="grow"><div class="b">${esc(e.name)}</div><div class="xs mu">${it.sets} × ${repTxt(it)} · RIR ${esc(it.rir)} · ${D.MUSCLES[e.primary]}</div>${lp?`<div class="xs ac">Última: ${lp.sets.map(s=>`${fmt(num(s.kg))||'–'}×${s.reps}`).slice(0,3).join(' · ')}</div>`:''}</div><span class="mu">›</span></div>`}).join('');
+          <div class="grow"><div class="b">${esc(e.name)}</div><div class="xs mu">${it.sets} × ${repTxt(it)} · RIR ${esc(it.rir)} · ${D.MUSCLES[e.primary]}</div>${it.note?`<div class="xs" style="color:var(--warn)">⚠️ ${esc(it.note)}</div>`:''}${lp?`<div class="xs ac">Última: ${lp.sets.map(s=>`${fmt(num(s.kg))||'–'}×${s.reps}`).slice(0,3).join(' · ')}</div>`:''}</div><span class="mu">›</span></div>`}).join('');
       h+=run.g?`<div class="ss" style="margin:8px 0"><div class="lbl">⛓ Superserie ${L[run.g]}</div>${rows}</div>`:rows});
     h+=`</div>${on?`<button class="btn sm full" style="margin-top:10px" data-a="start" data-d="${d.id}">Empezar este día</button>`:''}</div>`});
   return h}
@@ -345,7 +348,7 @@ function shInfo(){const id=ui.sheet.id,e=ex(id);const c=D.CUES[e.pattern]||[[],[
   if(cx){const day=routine(cx.rid).days.find(d=>d.id===cx.did);const it=day&&day.items[cx.ii];
     if(it){const L=groupLetters(day.items);const lp=lastPerf(id);const sg=suggestion(id,it);
       ctx=`<div class="card" style="margin-top:14px;border-color:var(--ac)"><div class="k">En tu rutina · ${esc(day.name)}</div>
-       <div class="big" style="margin:4px 0">${it.sets} × ${repTxt(it)}</div><div class="mu sm">RIR ${esc(it.rir)} · descanso ${restFor(it.ex)} s${it.group?` · ⛓ Superserie ${L[it.group]}`:''}</div>
+       <div class="big" style="margin:4px 0">${it.sets} × ${repTxt(it)}</div><div class="mu sm">RIR ${esc(it.rir)} · descanso ${restFor(it.ex)} s${it.group?` · ⛓ Superserie ${L[it.group]}`:''}</div>${it.note?`<div class="sm" style="margin-top:8px;color:var(--warn)">⚠️ ${esc(it.note)}</div>`:''}
        ${lp?`<div class="sm" style="margin-top:8px">Última vez (${dstr(lp.date)}): <b>${lp.sets.map(s=>`${fmt(num(s.kg))||'–'}×${s.reps}`).join(' · ')}</b></div>`:''}
        <div class="sug ${sg.kind==='up'?'up':''}">${esc(sg.text)}</div></div>
        ${it.alts.length?`<h3 style="margin:14px 0 2px">Alternativas</h3>${it.alts.map(a=>`<div class="li" data-a="infoAlt" data-id="${a}">${Anim.svg(ex(a).pattern).replace('class="anim"','class="anim mini"')}<div class="grow"><div class="b">${esc(ex(a).name)}</div><div class="xs mu">${D.EQUIP[ex(a).equip]} · ${D.TYPES[ex(a).type]}</div></div><span class="mu">›</span></div>`).join('')}`:''}`}}
@@ -390,7 +393,7 @@ function shLib(){const L=ui.lib;const q=L.q.toLowerCase();
 const libRows=list=>list.map(id=>{const e=ex(id);return `<div class="li" data-a="libPick" data-id="${id}">${Anim.svg(e.pattern).replace('class="anim"','class="anim mini"')}<div class="grow"><div class="b">${esc(e.name)}</div><div class="xs mu">${D.MUSCLES[e.primary]} · ${D.EQUIP[e.equip]} · ${D.TYPES[e.type]}</div></div></div>`}).join('')||'<div class="empty">Sin resultados</div>';
 function shItem(){const {rid,did,ii}=ui.sheet;const it=routine(rid).days.find(d=>d.id===did).items[ii];const e=ex(it.ex);
   const st=(k,lbl,step)=>`<div class="li"><span class="grow">${lbl}</span><div class="step"><button data-a="itStep" data-k="${k}" data-v="${-step}">−</button><b>${it[k]}</b><button data-a="itStep" data-k="${k}" data-v="${step}">+</button></div></div>`;
-  const RIRS=['0','0–1','1','1–2','2','2–3','3'];
+  const RIRS=['0','0–1','1','1–2','2','2–3','3','2→1','3→1'];if(!RIRS.includes(it.rir))RIRS.push(it.rir);
   return `<div class="row" style="gap:12px">${Anim.svg(e.pattern).replace('class="anim"','class="anim mini"')}<div class="grow"><div class="k">${D.MUSCLES[e.primary]}</div><h2 style="margin:2px 0">${esc(e.name)}</h2><button class="lnk" data-a="libOpen" data-mode="replace">Cambiar ejercicio</button></div></div>
    <div class="card" style="padding:4px 14px">${st('sets','Series',1)}${st('repMin','Reps mínimas',1)}${st('repMax','Reps máximas',1)}
     <div class="li"><span class="grow">RIR</span><select data-in="itRir" style="width:110px">${RIRS.map(r=>`<option ${r===it.rir?'selected':''}>${r}</option>`).join('')}</select></div>
@@ -519,7 +522,7 @@ const A={
  closeSheet:()=>{ui.confirm=null;closeSheet();render()},
  // plan
  mode:d=>{S.settings.mode=d.v;save();render()},
- useR:d=>{S.active=d.id;save();render();toast('Rutina activa: '+routine(d.id).name)},
+ useR:d=>{const o=routine(S.active),n=routine(d.id);if(o&&n&&o.id!==n.id&&o.days.length===n.days.length){S.ptr[n.id]=S.ptr[o.id]||0;S.cycles[n.id]=Math.max(cyc(n.id),cyc(o.id))}S.active=d.id;save();render();toast('Rutina activa: '+n.name)},
  editR:d=>{ui.planView=null;ui.planEdit=d.id;ui.selMode=false;ui.sel=[];render()},
  planBack:()=>{ui.planEdit=null;ui.selMode=false;ui.sel=[];render()},
  dupR:d=>{const r=clone(routine(d.id));r.id='r'+uid();r.name=r.name+' (copia)';r.days.forEach(x=>x.id='d'+uid());S.routines.push(r);save();render()},
