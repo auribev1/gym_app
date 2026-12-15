@@ -49,7 +49,7 @@ const EX={
  squat_libre:['Sentadilla libre','C','barra','cuadriceps',['gluteo','aductores'],'squat'],
  pendulo:['Sentadilla péndulo','C','maquina','cuadriceps',['gluteo'],'squat'],
  hack:['Sentadilla guiada (hack / péndulo / Smith)','C','maquina','cuadriceps',['gluteo'],'squat'],
- belt:['Sentadilla con cinturón (belt squat)','C','maquina','cuadriceps',['gluteo','aductores'],'squat'],
+ belt:['Sentadilla con cinturón','C','maquina','cuadriceps',['gluteo','aductores'],'squat'],
  prensa:['Prensa de piernas','C','maquina','cuadriceps',['gluteo'],'legpress'],
  rdl:['Peso muerto rumano (RDL)','C','barra','isquios',['gluteo'],'hinge'],
  rdl_manc:['RDL con mancuernas','C','mancuerna','isquios',['gluteo'],'hinge'],
@@ -281,13 +281,13 @@ ROUTINES.push({id:'v2mid',name:'V2 · volumen medio',desc:'Push · Pull · Legs 
 // Máquinas por ejercicio (dos opciones del gimnasio): id -> ['Nombre 1','Nombre 2']
 const MACHINES={
  press_incl_smith:['Smith','Mancuernas','Barra'],
- press_plano_maq:['Máquina','Mancuernas'],
+ press_plano_maq:['Máq. discos','Máq. poleas','Mancuernas'],
  aperturas_maq:['Máq. poleas','Máq. discos'],
  aperturas_decl:['Máq. discos','Máq. poleas'],
  remo_pegados:['Máq. discos','Mancuernas','Máq. poleas'],
  remo_abiertos:['Mancuernas','Máq. poleas','Máq. discos'],
  pullover_maq:['Máquina','Cuerda'],
- press_hombro_maq:['Máquina','Mancuernas'],
+ press_hombro_maq:['Máq. discos','Máq. poleas','Mancuernas'],
  elev_lat_polea:['Polea','Máq. discos','Mancuernas'],
  curl_muneca:['Barra','Mancuernas'],
  ext_muneca:['Barra','Mancuernas'],
@@ -298,7 +298,7 @@ const MACHINES={
  katana:['Katana individual','Cuerda','Press francés'],
  pushdown_barra:['Barra','Cuerda'],
  hack:['Hack','Péndulo','Smith'],
- prensa:['Prensa','Belt squat'],
+ prensa:['Prensa','Sentadilla cinturón'],
  ext_cuad:['Máq. discos','Máq. poleas'],
  rdl:['Smith','Mancuernas','Barra','Máquina'],
  hip_thrust:['Con correa','Con rodillo'],
@@ -307,6 +307,6 @@ const MACHINES={
 const MAP={elev_lat_maq:'elev_lat_polea',elev_lat_manc:'elev_lat_polea',pushdown_cuerda:'pushdown_barra',remo_t:'remo_pegados',encog_manc:'encogimientos',press_incl_manc:'press_incl_smith',press_plano_manc:'press_plano_maq',rdl_manc:'rdl',hip_thrust_maq:'hip_thrust',martillo_cuerda:'curl_martillo',curl_bayes:'curl_incl',ext_oh_cuerda:'katana',belt:'prensa',pendulo:'hack'};
 ROUTINES.forEach(r=>r.days.forEach(d=>{d.items.forEach(it=>{if(it.ex==='remo_t'&&!it.note)it.note='Codos a 45° (ni pegados ni abiertos).';
   if(MAP[it.ex])it.ex=MAP[it.ex];it.alts=[...new Set(it.alts.map(a=>MAP[a]||a))].filter(a=>a!==it.ex&&!(MACHINES[it.ex]&&MAP[a]===it.ex))})}));
-const ROUTINES_VERSION=2;
+const ROUTINES_VERSION=3;
 return {MUSCLES,TARGETS,EQUIP,TYPES,CUES,EX,ROUTINES,MACHINES,ROUTINES_VERSION};
 })();

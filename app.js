@@ -1,7 +1,7 @@
 /* Gym App · todo se guarda en este dispositivo (localStorage) */
 (function(){
 'use strict';
-const D=window.GYM_DATA, KEY='gymapp.v1', VERSION='1.5';
+const D=window.GYM_DATA, KEY='gymapp.v1', VERSION='1.6';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -23,7 +23,7 @@ function defaultState(){
 }
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v){const oldRv=s.rv||1;const d=defaultState();s.settings=Object.assign(d.settings,s.settings||{});s.settings.inc=Object.assign(d.settings.inc,s.settings.inc||{});
   for(const k in d)if(!(k in s))s[k]=d[k];if(oldRv<(D.ROUTINES_VERSION||1)){D.ROUTINES.forEach(r=>{const i=s.routines.findIndex(x=>x.id===r.id);if(i>=0&&!s.routines[i].edited)s.routines[i]=clone(r)});s.rv=D.ROUTINES_VERSION}
-  D.ROUTINES.forEach(r=>{if(!s.routines.some(x=>x.id===r.id))s.routines.push(clone(r))});s.machines=s.machines||{};for(const k in (D.MACHINES||{}))if(!(k in s.machines))s.machines[k]=D.MACHINES[k].slice();return s}}catch(e){}return defaultState()}
+  D.ROUTINES.forEach(r=>{if(!s.routines.some(x=>x.id===r.id))s.routines.push(clone(r))});s.machines=s.machines||{};s.machEdited=s.machEdited||{};for(const k in (D.MACHINES||{}))if(!(k in s.machines)||(oldRv<(D.ROUTINES_VERSION||1)&&!s.machEdited[k]))s.machines[k]=D.MACHINES[k].slice();return s}}catch(e){}return defaultState()}
 let S=load();
 let saveT=null;
 function save(now){clearTimeout(saveT);const f=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ No se pudo guardar (almacenamiento lleno)')}};if(now)f();else saveT=setTimeout(f,250)}
@@ -591,7 +591,7 @@ document.addEventListener('click',e=>{unlockAudio();const el=e.target.closest('[
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.in;if(!k)return;const d=t.dataset;
   if(k==='kg'||k==='reps'||k==='rir'){const s=S.current.items[+d.i].sets[+d.s];s[k]=t.value.replace(/[^\d.,]/g,'');save();return}
   if(k==='cardio'){S.current.cardio[d.f]=t.value;save();return}
-  if(k==='mach'){const a=S.machines[d.id]||(S.machines[d.id]=['','']);a[+d.k]=t.value.trim();if(!a[0]&&!a[1])delete S.machines[d.id];save();return}
+  if(k==='mach'){S.machEdited=S.machEdited||{};S.machEdited[d.id]=1;const a=S.machines[d.id]||(S.machines[d.id]=['','']);a[+d.k]=t.value.trim();if(!a[0]&&!a[1])delete S.machines[d.id];save();return}
   if(k==='note'){const v=t.value.trim();if(v)S.exNotes[d.id]=v;else delete S.exNotes[d.id];save();return}
   if(k==='rname'){editRoutine().edited=true;editRoutine().name=t.value;save();return}
   if(k==='dname'){editRoutine().edited=true;editRoutine().days.find(x=>x.id===d.d).name=t.value;save();return}
