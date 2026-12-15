@@ -278,5 +278,7 @@ ROUTINES.push({id:'v2mid',name:'V2 · volumen medio',desc:'Push · Pull · Legs 
     N(I('elev_piernas',3,10,15,'2',['crunch_maq','reverse_crunch']),'Pies colgando, sin carga.')]},
   upper]});
 })();
-return {MUSCLES,TARGETS,EQUIP,TYPES,CUES,EX,ROUTINES};
+// Máquinas por ejercicio (dos opciones del gimnasio): id -> ['Nombre 1','Nombre 2']
+const MACHINES={};
+return {MUSCLES,TARGETS,EQUIP,TYPES,CUES,EX,ROUTINES,MACHINES};
 })();
