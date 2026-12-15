@@ -307,6 +307,6 @@ const MACHINES={
 const MAP={elev_lat_maq:'elev_lat_polea',elev_lat_manc:'elev_lat_polea',pushdown_cuerda:'pushdown_barra',remo_t:'remo_pegados',encog_manc:'encogimientos',press_incl_manc:'press_incl_smith',press_plano_manc:'press_plano_maq',rdl_manc:'rdl',hip_thrust_maq:'hip_thrust',martillo_cuerda:'curl_martillo',curl_bayes:'curl_incl',ext_oh_cuerda:'katana',belt:'prensa',pendulo:'hack'};
 ROUTINES.forEach(r=>r.days.forEach(d=>{d.items.forEach(it=>{if(it.ex==='remo_t'&&!it.note)it.note='Codos a 45° (ni pegados ni abiertos).';
   if(MAP[it.ex])it.ex=MAP[it.ex];it.alts=[...new Set(it.alts.map(a=>MAP[a]||a))].filter(a=>a!==it.ex&&!(MACHINES[it.ex]&&MAP[a]===it.ex))})}));
-const ROUTINES_VERSION=3;
+const ROUTINES_VERSION=4;
 return {MUSCLES,TARGETS,EQUIP,TYPES,CUES,EX,ROUTINES,MACHINES,ROUTINES_VERSION};
 })();
