@@ -1,7 +1,7 @@
 /* Gym App · todo se guarda en este dispositivo (localStorage) */
 (function(){
 'use strict';
-const D=window.GYM_DATA, KEY='gymapp.v1', VERSION='1.9';
+const D=window.GYM_DATA, KEY='gymapp.v1', VERSION='2.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -19,7 +19,7 @@ const ago=t=>{const d=Math.floor((Date.now()-t)/DAY);return d<=0?'hoy':d===1?'ay
 function defaultState(){
   return {v:1,archived:{arnold:1,ul:1,arnul:1},rv:D.ROUTINES_VERSION||1,routines:clone(D.ROUTINES),active:'mi5',ptr:{},cycles:{},sessions:[],current:null,exNotes:{},body:[],customEx:{},
    settings:{restC:150,restA:75,sound:true,showRIR:false,inc:{maquina:5,polea:2.5,smith:2.5,barra:2.5,mancuerna:2,corporal:0},deloadEvery:7,daysOverride:0,mode:'rotation',backupEvery:14},
-   machines:{},fixed:{},deload:{active:false,lastAt:0,startCycle:0,snooze:-1},lastBackup:0,timer:null,created:Date.now()};
+   machines:{},steps:{},fixed:{},deload:{active:false,lastAt:0,startCycle:0,snooze:-1},lastBackup:0,timer:null,created:Date.now()};
 }
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v){const oldRv=s.rv||1;const d=defaultState();s.settings=Object.assign(d.settings,s.settings||{});s.settings.inc=Object.assign(d.settings.inc,s.settings.inc||{});
   for(const k in d)if(!(k in s))s[k]=d[k];if(oldRv<(D.ROUTINES_VERSION||1)){D.ROUTINES.forEach(r=>{const i=s.routines.findIndex(x=>x.id===r.id);if(i>=0&&!s.routines[i].edited)s.routines[i]=clone(r)});if(oldRv<4){s.archived=s.archived||{};['arnold','ul','arnul','mi5'].forEach(id=>{if(id!==s.active)s.archived[id]=1})}s.rv=D.ROUTINES_VERSION}
@@ -46,7 +46,14 @@ const matchK=(it,key)=>{const [id,m]=String(key).split('@');return it.exId===id&
 const allEx=()=>[...Object.keys(D.EX),...Object.keys(S.customEx)];
 const routine=id=>S.routines.find(r=>r.id===id)||S.routines[0];
 const activeR=()=>routine(S.active);
-const incFor=id=>{const e=ex(id);return S.settings.inc[e.equip]??2.5};
+const incFor=id=>stepFor(id);
+// Salto de peso por ejercicio+máquina: manual > aprendido de tus registros > por tipo de máquina > por equipo
+function learnedStep(key){const v=[...new Set(history(key).flatMap(h=>h.sets.map(s=>num(s.kg))).filter(x=>x>0))].sort((a,b)=>a-b);
+  let m=Infinity;for(let i=1;i<v.length;i++){const d=Math.round((v[i]-v[i-1])*4)/4;if(d>=0.5&&d<m)m=d}return m<=20?m:null}
+function defaultStep(key){const [id,mc]=String(key).split('@');const t=(mc||'').toLowerCase();
+  if(t){if(/mancuern|martillo/.test(t))return 2;if(/disco|barra|smith|libre|rodillo|correa|franc/.test(t))return 2.5;if(/polea|cuerda|máquina|maq|braquial|katana|hack|péndulo|prensa|cintur/.test(t))return 5}
+  const e=ex(id);return S.settings.inc[e.equip]??2.5}
+function stepFor(key){const m=(S.steps||{})[key];if(m>0)return m;return learnedStep(key)||defaultStep(key)}
 const restFor=id=>ex(id).type==='C'?S.settings.restC:S.settings.restA;
 const repTxt=t=>`${t.repMin}–${t.repMax}${t.suf||''}`;
 const working=sets=>sets.filter(s=>s.done&&!s.warm&&num(s.reps)>0);
@@ -166,17 +173,17 @@ function exCard(it,i){
   const wk=it.sets.filter(s=>!s.warm);const allDone=wk.length&&wk.every(s=>s.done);
   if(allDone&&!ui.expand[it.uid])return `<div class="card ex row sp" data-a="expand" data-u="${it.uid}" style="padding:12px 16px;border-color:#2f3a12"><div class="grow"><div class="b"><span class="ac">✓</span> ${esc(e.name)}${it.mach?` <span class="mu sm">· ${esc(it.mach)}</span>`:''}${it.pr?' 🏆':''}</div><div class="xs mu">${wk.map(s=>`${fmt(num(s.kg))||'–'}×${s.reps}`).join(' · ')}</div></div><span class="mu">›</span></div>`;
   const needM=hasM(it.exId)&&!it.mach;const lp=needM?null:lastPerf(keyOf(it));const note=S.exNotes[it.exId];const rir=false;
-  let wn=0;
+  const noKg=ex(it.exId).equip==='corporal'&&!hasM(it.exId);let wn=0;
   const rows=it.sets.map((s,j)=>{const lbl=s.warm?'C':String(++wn);const prev=lp&&!s.warm?lp.sets[Math.min(wn-1,lp.sets.length-1)]:null;
     const phR=prev?prev.reps:(s.warm?'':it.target.repMax);
     return `<div class="set ${rir?'rir':''} ${s.done?'done':''} ${s.warm?'warm':''}"><div class="n">${lbl}</div>
-     <input inputmode="decimal" data-in="kg" data-i="${i}" data-s="${j}" value="${esc(s.kg)}" placeholder="${prev?esc(prev.kg):'kg'}" aria-label="kg">
+     <div class="kgw">${noKg?'':`<button class="st" data-a="kgStep" data-i="${i}" data-s="${j}" data-v="-1">−</button>`}<input inputmode="decimal" data-in="kg" data-i="${i}" data-s="${j}" value="${esc(s.kg)}" placeholder="${prev?esc(prev.kg):'kg'}" aria-label="kg">${noKg?'':`<button class="st" data-a="kgStep" data-i="${i}" data-s="${j}" data-v="1">+</button>`}</div>
      <input inputmode="numeric" data-in="reps" data-i="${i}" data-s="${j}" value="${esc(s.reps)}" placeholder="${esc(phR)}" aria-label="reps">
      ${rir?`<input inputmode="numeric" data-in="rir" data-i="${i}" data-s="${j}" value="${esc(s.rir)}" placeholder="RIR">`:''}
      <button class="ck" data-a="check" data-i="${i}" data-s="${j}">✓</button></div>`}).join('');
   // pista en vivo
   const w=working(it.sets);let live='';
-  if(w.length>=it.target.sets&&w.every(s=>num(s.reps)>=it.target.repMax)){const inc=incFor(it.exId);const kg=Math.max(...w.map(s=>num(s.kg)||0));
+  if(w.length>=it.target.sets&&w.every(s=>num(s.reps)>=it.target.repMax)){const inc=stepFor(keyOf(it));const kg=Math.max(...w.map(s=>num(s.kg)||0));
     live=`<div class="sug up">🔥 ¡Todas al tope! La próxima vez: ${inc&&kg?fmt(kg+inc)+' kg':'variante más difícil'}</div>`}
   return `<div class="card ex" id="it${i}">
    <div class="row sp" style="align-items:flex-start"><div class="grow" data-a="info" data-id="${it.exId}"><div class="nm">${esc(e.name)}</div>
@@ -339,7 +346,7 @@ function Ajustes(){const s=S.settings;
   const tg=(k,lbl,sub)=>`<div class="li"><div class="grow"><div>${lbl}</div>${sub?`<div class="xs mu">${sub}</div>`:''}</div><button class="tog ${s[k]?'on':''}" data-a="tog" data-k="${k}"></button></div>`;
   return `<h1 style="margin-top:6px">Ajustes</h1>
    <h2>Entreno</h2><div class="card" style="padding:4px 14px">${stp('restC',15,'Descanso compuestos','s')}${stp('restA',15,'Descanso aislamiento','s')}${tg('sound','Sonido al terminar el descanso','Suena con la app abierta. El iPhone no permite vibrar ni avisar con la pantalla bloqueada desde una app web.')}${stp('deloadEvery',1,'Aviso de descarga cada',' vueltas')}</div>
-   <h2>Subida de peso por equipo</h2><div class="card"><div class="grid2">${Object.entries(D.EQUIP).map(([k,l])=>`<div class="field"><label>${l} (kg)</label><input inputmode="decimal" data-in="inc" data-k="${k}" value="${fmt(s.inc[k])}"></div>`).join('')}</div></div>
+   <h2>Salto de peso por defecto</h2><div class="mu xs" style="margin:-4px 2px 6px">Solo se usa cuando un ejercicio aún no tiene registros ni salto fijado en su ficha.</div><div class="card"><div class="grid2">${Object.entries(D.EQUIP).map(([k,l])=>`<div class="field"><label>${l} (kg)</label><input inputmode="decimal" data-in="inc" data-k="${k}" value="${fmt(s.inc[k])}"></div>`).join('')}</div></div>
    <h2>Tus datos</h2><div class="card"><div class="mu sm">Todo se guarda solo en este iPhone. Haz copias de seguridad para no perderlo si borras la app o cambias de móvil.</div>
     <div class="mu xs" style="margin:6px 0 12px">Última copia: <b>${S.lastBackup?dlong(S.lastBackup):'nunca'}</b></div>
     <div class="col"><button class="btn pri full" data-a="exportJSON">💾 Exportar copia de seguridad</button><button class="btn full" data-a="importJSON">📂 Importar copia</button><button class="btn full" data-a="exportCSV">📊 Exportar a Excel (CSV)</button></div>
@@ -374,7 +381,10 @@ function shInfo(){const id=ui.sheet.id,e=ex(id);const c=D.CUES[e.pattern]||[[],[
    <h3 style="margin:16px 0 6px">Claves de técnica</h3><div class="col sm">${c[0].map(x=>`<div>✓ ${esc(x)}</div>`).join('')}</div>
    <h3 style="margin:14px 0 6px">Errores típicos</h3><div class="col sm">${c[1].map(x=>`<div style="color:var(--bad)">✕ <span style="color:var(--tx)">${esc(x)}</span></div>`).join('')}</div>
    <div class="field" style="margin-top:14px"><label>📝 Nota (posición de asiento, molestias…)</label><textarea data-in="note" data-id="${e.id}" placeholder="Ej.: asiento en posición 4">${esc(S.exNotes[e.id]||'')}</textarea></div>
-   <div class="field"><label>🏋️ Máquinas de tu gimnasio para este ejercicio</label><div class="grid2"><input data-in="mach" data-id="${e.id}" data-k="0" value="${esc((S.machines[e.id]||[])[0]||'')}" placeholder="Máquina 1"><input data-in="mach" data-id="${e.id}" data-k="1" value="${esc((S.machines[e.id]||[])[1]||'')}" placeholder="Máquina 2"></div><div class="xs mu">Si rellenas las dos, al entrenar eliges cuál usas y cada una guarda su propio historial de pesos.</div></div>
+   <div class="field"><label>🏋️ Máquinas de tu gimnasio para este ejercicio</label><div class="grid2">${(()=>{const cur=S.machines[e.id]||[];const n=Math.min(4,Math.max(2,cur.filter(Boolean).length+1));return [...Array(n)].map((_,k)=>`<input data-in="mach" data-id="${e.id}" data-k="${k}" value="${esc(cur[k]||'')}" placeholder="Opción ${k+1}">`).join('')})()}</div><div class="xs mu">Con 2 o más opciones, al entrenar eliges cuál usas y cada una guarda su propio historial de pesos. Borra un nombre para quitar esa opción.</div></div>
+   ${(()=>{const ks=hasM(e.id)?machOf(e.id).map(m=>e.id+'@'+m):[e.id];if(e.equip==='corporal'&&!hasM(e.id))return '';
+     return `<div class="field"><label>➕ Salto de peso de los botones +/− (kg)</label>${ks.map(k=>{const m=k.split('@')[1];const man=(S.steps||{})[k];const auto=learnedStep(k)||defaultStep(k);
+       return `<div class="row" style="gap:10px;margin:4px 0"><span class="grow sm">${esc(m||'Este ejercicio')}</span><input style="width:110px" inputmode="decimal" data-in="step" data-key="${esc(k)}" value="${man?fmt(man):''}" placeholder="auto: ${fmt(auto)}"></div>`}).join('')}<div class="xs mu">Vacío = automático (aprende del salto entre los pesos que anotas). Escribe un número para fijarlo.</div></div>`})()}
    <a class="btn full" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.name+' técnica')}" target="_blank" rel="noopener">▶ Ver en YouTube (necesita conexión)</a>
    ${hb.length?`<button class="btn full ghost" style="margin-top:8px" data-a="openEx" data-id="${id}">Ver evolución</button>`:''}`}
 function shAlt(){const it=S.current.items[ui.sheet.i];const cur=ex(it.exId);const base=ex(it.planEx);
@@ -516,6 +526,9 @@ const A={
  altEq:d=>{ui.sheet.eq=d.v;renderSheet()},
  pickAlt:d=>{const it=S.current.items[ui.sheet.i];if(it.exId!==d.id){it.exId=d.id;it.mach=null;it.sug=sugFor(it);it.sets.forEach(s=>{if(!s.done)s.kg=it.sug.kg})}save();closeSheet();render()},
  info:d=>openSheet('info',{id:d.id}),
+ kgStep:d=>{const it=curItem(d);if(hasM(it.exId)&&!it.mach){toast('Elige primero la máquina');return}const s=it.sets[+d.s];const st=stepFor(keyOf(it));
+   const inp=document.querySelector(`input[data-in="kg"][data-i="${d.i}"][data-s="${d.s}"]`);let base=num(s.kg);if(!isFinite(base))base=num(inp&&inp.placeholder);if(!isFinite(base))base=0;
+   const v=Math.max(0,Math.round((base+(+d.v)*st)*100)/100);s.kg=fmt(v);if(inp)inp.value=s.kg;save()},
  expand:d=>{ui.expand[d.u]=1;render()},
  collapse:d=>{delete ui.expand[d.u];render()},
  sameLast:d=>{const it=curItem(d);const lp=lastPerf(keyOf(it));if(!lp)return;let k=0;it.sets.forEach(s=>{if(s.warm||s.done)return;const p=lp.sets[Math.min(k++,lp.sets.length-1)];s.kg=p.kg;s.reps=p.reps});save();render();toast('Rellenado: corrige lo que cambie y marca ✓')},
@@ -604,7 +617,8 @@ document.addEventListener('click',e=>{unlockAudio();const el=e.target.closest('[
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.in;if(!k)return;const d=t.dataset;
   if(k==='kg'||k==='reps'||k==='rir'){const s=S.current.items[+d.i].sets[+d.s];s[k]=t.value.replace(/[^\d.,]/g,'');save();return}
   if(k==='cardio'){S.current.cardio[d.f]=t.value;save();return}
-  if(k==='mach'){S.machEdited=S.machEdited||{};S.machEdited[d.id]=1;const a=S.machines[d.id]||(S.machines[d.id]=['','']);a[+d.k]=t.value.trim();if(!a[0]&&!a[1])delete S.machines[d.id];save();return}
+  if(k==='step'){S.steps=S.steps||{};const v=num(t.value);if(v>0)S.steps[d.key]=v;else delete S.steps[d.key];save();return}
+  if(k==='mach'){S.machEdited=S.machEdited||{};S.machEdited[d.id]=1;const a=S.machines[d.id]||(S.machines[d.id]=[]);a[+d.k]=t.value.trim();if(!a.some(Boolean))delete S.machines[d.id];save();return}
   if(k==='note'){const v=t.value.trim();if(v)S.exNotes[d.id]=v;else delete S.exNotes[d.id];save();return}
   if(k==='rname'){editRoutine().edited=true;editRoutine().name=t.value;save();return}
   if(k==='dname'){editRoutine().edited=true;editRoutine().days.find(x=>x.id===d.d).name=t.value;save();return}
