@@ -1,7 +1,7 @@
 /* Gym App · todo se guarda en este dispositivo (localStorage) */
 (function(){
 'use strict';
-const D=window.GYM_DATA, KEY='gymapp.v1', VERSION='1.4';
+const D=window.GYM_DATA, KEY='gymapp.v1', VERSION='1.5';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -17,12 +17,13 @@ const ago=t=>{const d=Math.floor((Date.now()-t)/DAY);return d<=0?'hoy':d===1?'ay
 
 // ---------------- estado ----------------
 function defaultState(){
-  return {v:1,routines:clone(D.ROUTINES),active:'mi5',ptr:{},cycles:{},sessions:[],current:null,exNotes:{},body:[],customEx:{},
+  return {v:1,rv:D.ROUTINES_VERSION||1,routines:clone(D.ROUTINES),active:'mi5',ptr:{},cycles:{},sessions:[],current:null,exNotes:{},body:[],customEx:{},
    settings:{restC:150,restA:75,sound:true,showRIR:false,inc:{maquina:5,polea:2.5,smith:2.5,barra:2.5,mancuerna:2,corporal:0},deloadEvery:7,daysOverride:0,mode:'rotation',backupEvery:14},
    machines:{},fixed:{},deload:{active:false,lastAt:0,startCycle:0,snooze:-1},lastBackup:0,timer:null,created:Date.now()};
 }
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v){const d=defaultState();s.settings=Object.assign(d.settings,s.settings||{});s.settings.inc=Object.assign(d.settings.inc,s.settings.inc||{});
-  for(const k in d)if(!(k in s))s[k]=d[k];D.ROUTINES.forEach(r=>{if(!s.routines.some(x=>x.id===r.id))s.routines.push(clone(r))});s.machines=s.machines||{};for(const k in (D.MACHINES||{}))if(!(k in s.machines))s.machines[k]=D.MACHINES[k].slice();return s}}catch(e){}return defaultState()}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v){const oldRv=s.rv||1;const d=defaultState();s.settings=Object.assign(d.settings,s.settings||{});s.settings.inc=Object.assign(d.settings.inc,s.settings.inc||{});
+  for(const k in d)if(!(k in s))s[k]=d[k];if(oldRv<(D.ROUTINES_VERSION||1)){D.ROUTINES.forEach(r=>{const i=s.routines.findIndex(x=>x.id===r.id);if(i>=0&&!s.routines[i].edited)s.routines[i]=clone(r)});s.rv=D.ROUTINES_VERSION}
+  D.ROUTINES.forEach(r=>{if(!s.routines.some(x=>x.id===r.id))s.routines.push(clone(r))});s.machines=s.machines||{};for(const k in (D.MACHINES||{}))if(!(k in s.machines))s.machines[k]=D.MACHINES[k].slice();return s}}catch(e){}return defaultState()}
 let S=load();
 let saveT=null;
 function save(now){clearTimeout(saveT);const f=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ No se pudo guardar (almacenamiento lleno)')}};if(now)f();else saveT=setTimeout(f,250)}
@@ -585,14 +586,15 @@ const A={
 };
 document.addEventListener('click',e=>{unlockAudio();const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
   if(ui.confirm&&!/^(cancelSess|delR|delDay|itDel|delSess|restoreR|wipe)$/.test(a)){ui.confirm=null}
+  if(ui.planEdit&&/^(mvItem|itStep|altDel|itDel|ssJoin|ssSplit|libPick|addDay|dupDay|delDay|mvDay|nxSave)$/.test(a)){const r=routine(ui.planEdit);if(r)r.edited=true}
   if(A[a]){e.preventDefault();A[a](el.dataset,el)}});
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.in;if(!k)return;const d=t.dataset;
   if(k==='kg'||k==='reps'||k==='rir'){const s=S.current.items[+d.i].sets[+d.s];s[k]=t.value.replace(/[^\d.,]/g,'');save();return}
   if(k==='cardio'){S.current.cardio[d.f]=t.value;save();return}
   if(k==='mach'){const a=S.machines[d.id]||(S.machines[d.id]=['','']);a[+d.k]=t.value.trim();if(!a[0]&&!a[1])delete S.machines[d.id];save();return}
   if(k==='note'){const v=t.value.trim();if(v)S.exNotes[d.id]=v;else delete S.exNotes[d.id];save();return}
-  if(k==='rname'){editRoutine().name=t.value;save();return}
-  if(k==='dname'){editRoutine().days.find(x=>x.id===d.d).name=t.value;save();return}
+  if(k==='rname'){editRoutine().edited=true;editRoutine().name=t.value;save();return}
+  if(k==='dname'){editRoutine().edited=true;editRoutine().days.find(x=>x.id===d.d).name=t.value;save();return}
   if(k==='inc'){const v=num(t.value);if(isFinite(v))S.settings.inc[d.k]=v;save();return}
   if(k==='libq'){ui.lib.q=t.value;const L=ui.lib,q=L.q.toLowerCase();$('#libList').innerHTML=libRows(allEx().filter(id=>{const x=ex(id);return (!q||x.name.toLowerCase().includes(q))&&(!L.m||x.primary===L.m)&&(!L.e||x.equip===L.e)&&(!L.t||x.type===L.t)}).sort((a,b)=>ex(a).name.localeCompare(ex(b).name)));return}
   if(k==='pq'){ui.pq=t.value;const pos=t.selectionStart;render();const n=document.querySelector('[data-in="pq"]');n.focus();n.setSelectionRange(pos,pos);return}
@@ -600,7 +602,7 @@ document.addEventListener('input',e=>{const t=e.target,k=t.dataset.in;if(!k)retu
 document.addEventListener('change',e=>{const t=e.target,k=t.dataset.in,d=t.dataset;
   if(t.id==='fileIn')return onFile(e);
   if(k==='dwd'){const r=editRoutine();const m=S.fixed[r.id]||(S.fixed[r.id]={});if(t.value==='')delete m[d.d];else m[d.d]=+t.value;save();return}
-  if(k==='itRir'||k==='itSuf'){const {rid,did,ii}=ui.sheet;const it=routine(rid).days.find(x=>x.id===did).items[ii];if(k==='itRir')it.rir=t.value;else it.suf=t.value;save();render();return}
+  if(k==='itRir'||k==='itSuf'){const {rid,did,ii}=ui.sheet;const it=routine(rid).days.find(x=>x.id===did).items[ii];if(k==='itRir')it.rir=t.value;else it.suf=t.value;routine(rid).edited=true;save();render();return}
   if(k==='note'||k==='rname'||k==='dname'||k==='mach')render();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.set input')){e.preventDefault();const ins=[...document.querySelectorAll('.set input')];const i=ins.indexOf(e.target);if(ins[i+1])ins[i+1].focus();else e.target.blur()}});
