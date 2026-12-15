@@ -57,6 +57,8 @@ const P={
  dip:{A:{hip:[102,98],torso:10,arm:{hand:[110,100],bend:1},leg:{th:170,sh:215}},
       B:{hip:[96,128],torso:22,arm:{hand:[110,100],bend:1},leg:{th:170,sh:215}},
       st:'<line x1="96" y1="102" x2="140" y2="102" class="pr" stroke-width="6"/><line x1="134" y1="102" x2="134" y2="192" class="pr" stroke-width="4"/>',ground:1},
+ tibraise:{A:{hip:[97,108],torso:-6,arm:{ua:182,fa:178},leg:{foot:[110,186],bend:-1},toe:[124,190]},
+       B:{hip:[97,108],torso:-6,arm:{ua:182,fa:178},leg:{foot:[110,186],bend:-1},toe:[121,174]},ground:1,st:'<line x1="84" y1="20" x2="84" y2="192" class="pr" stroke-width="6"/>'},
  calf:{A:{hip:[104,112],torso:0,arm:{ua:182,fa:178},leg:{foot:[108,186],bend:-1},toe:[122,190]},
        B:{hip:[106,100],torso:0,arm:{ua:182,fa:178},leg:{foot:[110,174],bend:-1},toe:[122,190]},plate:'hand',ground:1},
  lunge:{A:{hip:[100,110],torso:6,arm:{ua:178,fa:178},leg:{foot:[138,190],bend:-1},leg2:{foot:[50,146],bend:-1}},
@@ -137,7 +139,7 @@ function drawFront(def,p){
 }
 const PATTERNS={squat:'Sentadilla',hinge:'Bisagra de cadera',legpress:'Prensa',bench:'Press horizontal (banco)',incline:'Press inclinado',ohpress:'Press vertical',
  row:'Remo',facepull:'Face pull',pulldown:'Jalón',pullup:'Dominada',curl:'Curl',pushdown:'Extensión de tríceps abajo',ohext:'Extensión sobre la cabeza',
- skull:'Press francés',dip:'Fondos',calf:'Gemelo',lunge:'Zancada / búlgara',hipthrust:'Hip thrust',legext:'Extensión de pierna',legcurl:'Curl femoral',
+ skull:'Press francés',dip:'Fondos',calf:'Gemelo',tibraise:'Elevación de puntas',lunge:'Zancada / búlgara',hipthrust:'Hip thrust',legext:'Extensión de pierna',legcurl:'Curl femoral',
  crunch:'Crunch',legraise:'Elevación de piernas',wheel:'Rueda / plancha',pallof:'Anti-rotación',wrist:'Muñeca',pullover:'Pullover',
  lateral:'Elevación lateral',shrug:'Encogimiento',fly:'Aperturas',revfly:'Aperturas invertidas',adduct:'Aducción',abduct:'Abducción'};
 function frame(pattern,t){
