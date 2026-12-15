@@ -1,7 +1,7 @@
 /* Gym App · todo se guarda en este dispositivo (localStorage) */
 (function(){
 'use strict';
-const D=window.GYM_DATA, KEY='gymapp.v1', VERSION='1.8';
+const D=window.GYM_DATA, KEY='gymapp.v1', VERSION='1.9';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -23,7 +23,8 @@ function defaultState(){
 }
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v){const oldRv=s.rv||1;const d=defaultState();s.settings=Object.assign(d.settings,s.settings||{});s.settings.inc=Object.assign(d.settings.inc,s.settings.inc||{});
   for(const k in d)if(!(k in s))s[k]=d[k];if(oldRv<(D.ROUTINES_VERSION||1)){D.ROUTINES.forEach(r=>{const i=s.routines.findIndex(x=>x.id===r.id);if(i>=0&&!s.routines[i].edited)s.routines[i]=clone(r)});if(oldRv<4){s.archived=s.archived||{};['arnold','ul','arnul','mi5'].forEach(id=>{if(id!==s.active)s.archived[id]=1})}s.rv=D.ROUTINES_VERSION}
-  D.ROUTINES.forEach(r=>{if(!s.routines.some(x=>x.id===r.id))s.routines.push(clone(r))});s.machines=s.machines||{};s.machEdited=s.machEdited||{};for(const k in (D.MACHINES||{}))if(!(k in s.machines)||(oldRv<(D.ROUTINES_VERSION||1)&&!s.machEdited[k]))s.machines[k]=D.MACHINES[k].slice();return s}}catch(e){}return defaultState()}
+  D.ROUTINES.forEach(r=>{if(!s.routines.some(x=>x.id===r.id))s.routines.push(clone(r))});s.routines.forEach(r=>r.days.forEach(d=>d.items.forEach(it=>it.group=null)));if(s.current)s.current.items.forEach(it=>it.group=null);
+  s.machines=s.machines||{};s.machEdited=s.machEdited||{};for(const k in (D.MACHINES||{}))if(!(k in s.machines)||(oldRv<(D.ROUTINES_VERSION||1)&&!s.machEdited[k]))s.machines[k]=D.MACHINES[k].slice();return s}}catch(e){}return defaultState()}
 let S=load();
 let saveT=null;
 function save(now){clearTimeout(saveT);const f=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ No se pudo guardar (almacenamiento lleno)')}};if(now)f();else saveT=setTimeout(f,250)}
@@ -212,8 +213,7 @@ function PlanEdit(){
   const r=routine(ui.planEdit);const fixed=S.settings.mode==='fixed';const fm=S.fixed[r.id]||{};
   let h=`<div class="row" style="margin-top:6px"><button class="icb" data-a="planBack">‹</button><div class="k grow">Editar rutina</div></div>
    <div class="field"><label>Nombre</label><input data-in="rname" value="${esc(r.name)}"></div>
-   <div class="sel">${ui.selMode?`<div class="row" style="gap:8px"><button class="btn sm pri grow" data-a="ssJoin">⛓ Unir en superserie (${ui.sel.length})</button><button class="btn sm grow" data-a="ssSplit">Quitar superserie</button><button class="btn sm ghost" data-a="selOff">✕</button></div>
-     <div class="xs mu" style="margin-top:6px">Marca 2 o más ejercicios del mismo día. Al unirlos se colocan seguidos.</div>`:`<button class="btn sm full" data-a="selOn">⛓ Superseries: seleccionar ejercicios</button>`}</div>`;
+`;
   r.days.forEach((d,di)=>{const L=groupLetters(d.items);const open=ui.openDays[d.id]!==false;
     h+=`<div class="card"><div class="row sp"><button class="row grow" data-a="toggleDay" data-id="${d.id}" style="text-align:left"><span class="mu">${open?'▾':'▸'}</span><h3>${di+1} · ${esc(d.name)}</h3></button><span class="mu xs">~${estMin(d.items)} min</span></div>`;
     if(open){
@@ -390,8 +390,6 @@ function shExMenu(){const i=ui.sheet.i,c=S.current,it=c.items[i];const next=c.it
   const b=(a,l,x)=>`<button class="btn full" style="margin:5px 0;justify-content:flex-start" data-a="${a}" data-i="${i}" ${x||''}>${l}</button>`;
   return `<div class="k">${esc(ex(it.exId).name)}</div><div class="mu xs" style="margin:4px 0 8px">Estos cambios son solo para hoy. Para cambiar la rutina, ve a Plan → Editar.</div>
    ${b('info','ⓘ Técnica y animación','data-id="'+it.exId+'"')}
-   ${next?b('ssWithNext',it.group&&it.group===next.group?'⛓ Ya está en superserie con el siguiente':'⛓ Hacer superserie con el siguiente'):''}
-   ${it.group?b('ssOut','✂️ Quitar de la superserie'):''}
    ${b('mvEx','↑ Mover arriba','data-v="-1"')}${b('mvEx','↓ Mover abajo','data-v="1"')}
    ${b('skip','⏭ Saltar ejercicio')}`}
 function shSetMenu(){const {i,s}=ui.sheet;const set=S.current.items[i].sets[s];
