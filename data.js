@@ -220,7 +220,7 @@ const ROUTINES=[
 const PIE='Talones siempre apoyados; baja solo hasta donde no se despeguen.';
 const POST='Cuando el fisio lo permita; lento, sin rebote.';
 const Nn=(it,note)=>Object.assign(it,{note});
-ROUTINES.push({id:'v2min',name:'V2 · mínimo eficaz',desc:'Push · Pull · Legs · Upper · Lower. Lo esencial (~105 series/vuelta). Volumen bajo-medio con 4 días, medio con 5',days:[
+ROUTINES.push({id:'v2min',name:'PPL-UL · volumen bajo',desc:'Lo esencial (~105 series/vuelta, ~50–60 min/día). Ideal con 4 días/semana o con poco tiempo',days:[
  {id:'p',name:'Push',items:[I('press_incl_smith',3,6,10,'1–2',['press_incl_manc','press_incl_maq']),I('press_plano_maq',4,8,12,'1–2',['press_plano_manc','press_banca']),
    I('aperturas_maq',3,10,15,'1',['cruce_bajo','aperturas_decl','cruce_alto_bajo']),I('elev_lat_polea',5,12,20,'1',['elev_lat_maq','elev_lat_manc']),
    I('katana',3,10,15,'1',['ext_oh_cuerda','ext_oh_maq']),I('pushdown_barra',2,10,15,'1',['pushdown_cuerda','ext_uni_inv'])]},
@@ -237,7 +237,7 @@ ROUTINES.push({id:'v2min',name:'V2 · mínimo eficaz',desc:'Push · Pull · Legs
    I('ext_cuad',2,12,15,'1',['ext_cuad_uni']),I('curl_fem_tumb',3,10,15,'1',['curl_fem_sent']),I('abductor',3,15,20,'1',['abductor_polea']),
    Nn(I('gemelo_pie',3,10,15,'2',['gemelo_prensa']),POST),I('elev_piernas',4,10,15,'1–2',['reverse_crunch','crunch_maq'])]},
 ]});
-ROUTINES.push({id:'v2mid',name:'V2 · volumen medio',desc:'Push · Pull · Legs · Upper · Lower. Todos los músculos en la mitad de su rango si entrenas 5 días/semana (~130 series/vuelta)',days:[
+ROUTINES.push({id:'v2mid',name:'PPL-UL · volumen medio',desc:'Todos los músculos en la mitad de su rango con 5 días/semana (~130 series/vuelta, ~65–75 min/día)',days:[
  {id:'p',name:'Push',items:[I('press_incl_smith',4,6,10,'1–2',['press_incl_manc','press_incl_maq']),I('press_plano_maq',4,8,12,'1–2',['press_plano_manc','press_banca']),
    I('aperturas_maq',3,10,15,'1',['cruce_bajo','aperturas_decl','cruce_alto_bajo']),I('elev_lat_polea',5,12,20,'1',['elev_lat_maq','elev_lat_manc']),
    I('katana',3,10,15,'1',['ext_oh_cuerda','ext_oh_maq']),I('pushdown_barra',2,10,15,'1',['pushdown_cuerda','ext_uni_inv']),I('rueda',3,8,12,'1–2',['crunch_maq','plancha'])]},
@@ -256,6 +256,31 @@ ROUTINES.push({id:'v2mid',name:'V2 · volumen medio',desc:'Push · Pull · Legs 
    I('ext_cuad',3,12,15,'1',['ext_cuad_uni']),I('curl_fem_tumb',3,10,15,'1',['curl_fem_sent']),I('abductor',3,15,20,'1',['abductor_polea']),I('aductor',3,12,20,'1',['aductor_polea']),
    Nn(I('gemelo_pie',4,10,15,'2',['gemelo_prensa']),POST),Nn(I('tibial',2,15,20,'1',[]),POST),I('crunch_maq',3,10,15,'1–2',['elev_piernas','reverse_crunch'])]},
 ]});
+ROUTINES.push({id:'v2high',name:'PPL-UL · volumen alto',desc:'Parte alta del rango con 5 días/semana (~150 series/vuelta, ~80–90 min/día). Solo con buen descanso, sueño y comida',days:[
+ {id:'p',name:'Push',items:[I('press_incl_smith',5,6,10,'1',['press_incl_maq']),I('press_plano_maq',4,6,10,'1',['press_banca','fondos']),
+   I('aperturas_maq',4,8,12,'0',['cruce_bajo','cruce_alto_bajo']),I('elev_lat_polea',6,8,12,'0',[]),
+   I('katana',3,8,12,'0',['ext_oh_maq']),I('pushdown_barra',2,8,12,'0',['ext_uni_inv']),I('rueda',3,8,12,'1',['crunch_maq','plancha'])]},
+ {id:'l',name:'Pull',items:[I('jalon',4,6,10,'1',['dominadas','jalon_uni_polea']),I('remo_pegados',4,6,10,'1',['remo_convergente']),
+   I('remo_abiertos',4,8,12,'1',['remo_ancho_maq']),I('rev_pec_deck',5,8,12,'0',['pajaros_polea','pajaros_pecho']),I('encogimientos',3,8,12,'1',[]),
+   I('curl_incl',3,8,12,'0',['curl_incl_polea']),I('curl_martillo',2,8,12,'0',[]),
+   I('curl_muneca',2,12,15,'0',['curl_muneca_esp'],'g1'),I('ext_muneca',2,12,15,'0',[],'g1')]},
+ {id:'g',name:'Legs',items:[Nn(I('hack',5,6,10,'1',['smith_squat']),PIE),I('rdl',4,6,10,'1',[]),I('ext_cuad',4,8,12,'0',['ext_cuad_uni']),
+   I('curl_fem_sent',4,8,12,'0',['curl_fem_tumb']),I('aductor',3,8,12,'0',['aductor_polea']),Nn(I('gemelo_sent',4,10,15,'1',['soleo_barra']),POST),
+   Nn(I('tibial',2,15,20,'1',[]),POST),I('pallof',3,10,15,'1',['woodchopper'],null,'/lado')]},
+ {id:'u',name:'Upper',items:[I('press_hombro_maq',4,6,10,'1',['press_militar_manc','arnold']),I('press_incl_maq',4,8,12,'1',['press_incl_smith']),
+   I('jalon_uni_maq',4,8,12,'1',['jalon_uni_polea']),Nn(I('remo_pegados',4,8,12,'1',['remo_convergente','remo_manc']),'Codos a 45° (ni pegados ni abiertos).'),I('elev_lat_polea',6,8,12,'0',[]),
+   I('face_pull',4,8,12,'0',['pajaros_pecho','y_raise']),I('curl_pred',2,8,12,'0',['curl_maq'],'g1'),I('pushdown_barra',2,8,12,'0',['ext_uni_inv'],'g1'),
+   I('curl_inverso',2,12,15,'0',[])]},
+ {id:'w',name:'Lower',items:[I('hip_thrust',5,6,10,'1',['glute_bridge']),Nn(I('prensa',4,8,12,'1',['hack']),'Pies altos en la plataforma. '+PIE),
+   I('ext_cuad',3,8,12,'0',['ext_cuad_uni']),I('curl_fem_tumb',4,8,12,'0',['curl_fem_sent']),I('abductor',3,8,12,'0',['abductor_polea']),I('aductor',3,8,12,'0',['aductor_polea']),
+   Nn(I('gemelo_pie',4,10,15,'1',['gemelo_prensa']),POST),Nn(I('tibial',2,15,20,'1',[]),POST),I('crunch_maq',4,10,15,'1',['elev_piernas','reverse_crunch'])]},
+]});
+// Rangos de repeticiones de las PPL-UL: básicos 6–10, aislamiento 8–12; gemelo 10–15, tibial 15–20, abdomen 10–15, muñeca 12–15
+ROUTINES.filter(r=>/^v2/.test(r.id)).forEach(r=>r.days.forEach(d=>d.items.forEach(it=>{const e=EX[it.ex];const m=e[3];
+  let rg=e[1]==='C'?(it.repMin>=8?[8,12]:[6,10]):[8,12];
+  if(m==='gemelo')rg=[10,15];if(m==='tibial')rg=[15,20];if(m==='abdomen')rg=[it.ex==='rueda'?8:10,it.ex==='rueda'?12:15];
+  if(it.ex==='curl_muneca'||it.ex==='ext_muneca')rg=[12,15];
+  it.repMin=rg[0];it.repMax=rg[1]})));
 // Variante de recuperación (lesión de pies): pierna sin cargar los pies, torso igual
 (function(){const base=ROUTINES.find(r=>r.id==='mi5');const cp=o=>JSON.parse(JSON.stringify(o));
  const N=(it,note)=>Object.assign(it,{note});
@@ -307,6 +332,6 @@ const MACHINES={
 const MAP={elev_lat_maq:'elev_lat_polea',elev_lat_manc:'elev_lat_polea',pushdown_cuerda:'pushdown_barra',remo_t:'remo_pegados',encog_manc:'encogimientos',press_incl_manc:'press_incl_smith',press_plano_manc:'press_plano_maq',rdl_manc:'rdl',hip_thrust_maq:'hip_thrust',martillo_cuerda:'curl_martillo',curl_bayes:'curl_incl',ext_oh_cuerda:'katana',belt:'prensa',pendulo:'hack'};
 ROUTINES.forEach(r=>r.days.forEach(d=>{d.items.forEach(it=>{if(it.ex==='remo_t'&&!it.note)it.note='Codos a 45° (ni pegados ni abiertos).';
   if(MAP[it.ex])it.ex=MAP[it.ex];it.alts=[...new Set(it.alts.map(a=>MAP[a]||a))].filter(a=>a!==it.ex&&!(MACHINES[it.ex]&&MAP[a]===it.ex))})}));
-const ROUTINES_VERSION=4;
+const ROUTINES_VERSION=5;
 return {MUSCLES,TARGETS,EQUIP,TYPES,CUES,EX,ROUTINES,MACHINES,ROUTINES_VERSION};
 })();
